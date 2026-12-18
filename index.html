@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>nokia1100 OS — Bare-Metal Rust Operating System Documentation</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-title">nokia1100 OS</span>
+        <span class="brand-sub">Bare-Metal DCT-4 S30 Firmware</span>
+      </div>
+      <nav>
+        <a href="#overview">1. Overview &amp; Design</a>
+        <a href="#boot">2. Boot &amp; Memory Maps</a>
+        <a href="#drivers">3. HAL &amp; MMIO Drivers</a>
+        <a href="#kernel">4. RTOS Kernel &amp; S30Fs</a>
+        <a href="#subsystems">5. UI, T9 &amp; Flashlight</a>
+        <a href="#apps">6. Built-In Applications</a>
+        <a href="#cicd">7. CI/CD &amp; Verification</a>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="https://github.com/Mr-Kumar-Abhishek/nokia1100" target="_blank" rel="noopener">GitHub Repository →</a>
+      </div>
+    </aside>
+
+    <main class="content">
+      <section id="overview" class="doc-section">
+        <div class="badges">
+          <span class="badge">#![no_std]</span>
+          <span class="badge">#![no_main]</span>
+          <span class="badge">Zero External Crates</span>
+          <span class="badge">Zero Heap</span>
+          <span class="badge">30,648 B / 2 MB Flash</span>
+        </div>
+        <h1>nokia1100: Bare-Metal Rust Operating System</h1>
+        <p class="lead">
+          <code>nokia1100</code> is a freestanding, zero-dependency Rust operating system kernel and
+          flashable firmware image built around the Nokia 1100 (DCT-4 Series 30, UPP2M ARM7TDMI)
+          hardware specifications: 96×65 1-bit monochrome LCD (780-byte packed framebuffer),
+          top-edge LED flashlight, 2 MB internal NOR flash, 2G GSM 900/1800, monophonic piezo
+          buzzer, and BL-5C 850 mAh battery management.
+        </p>
+        <div class="callout">
+          <strong>Design Principle:</strong> Minimal deterministic footprint. All kernel structures,
+          780-byte packed 1-bit framebuffers, task control blocks, event rings, and <code>S30Fs</code>
+          tables live in static <code>.data</code>/<code>.bss</code> allocations bounded to 256 KB
+          SRAM and 2 MB internal NOR flash.
+        </div>
+      </section>
+
+      <section id="boot" class="doc-section">
+        <h2>2. Boot Sequence &amp; Memory Maps (<code>n1100-arch</code>)</h2>
+        <p>
+          <code>crates/n1100-arch</code> provides bare-metal startup assembly, exception vector
+          tables, volatile MMIO wrappers (<code>ReadOnly&lt;T&gt;</code>,
+          <code>WriteOnly&lt;T&gt;</code>, <code>ReadWrite&lt;T&gt;</code>), and freestanding
+          <code>-nostdlib</code> C memory intrinsics (<code>memcpy</code>, <code>memmove</code>,
+          <code>memset</code>, <code>memcmp</code>, <code>bcmp</code>).
+        </p>
+        <ol class="flow-list">
+          <li><strong>Mask Interrupts:</strong> Disable IRQ/FIQ (<code>msr daifset, #0xf</code> on AArch64; CPSR <code>0xC0</code> on ARM7TDMI).</li>
+          <li><strong>Stack Init:</strong> Load <code>__stack_top</code> (16 KB stack) into <code>sp</code>.</li>
+          <li><strong>Relocate <code>.data</code> &amp; Zero <code>.bss</code>:</strong> Copy <code>__data_load</code> to SRAM and clear <code>__bss_start..__bss_end</code>.</li>
+          <li><strong>Vector Table:</strong> Install 2 KB-aligned <code>VBAR_EL1</code> or UPP2M ARMv4T 8-vector table.</li>
+          <li><strong>Kernel Entry:</strong> Branch to <code>#[no_mangle] pub extern "C" fn kernel_main() -&gt; !</code>.</li>
+        </ol>
+        <div class="grid-2">
+          <div class="card">
+            <h4>AArch64 Linker Map (<code>linker/aarch64.ld</code>)</h4>
+            <table>
+              <thead><tr><th>Region</th><th>Origin</th><th>Length</th><th>Sections</th></tr></thead>
+              <tbody>
+                <tr><td><code>FLASH (rx)</code></td><td><code>0x40000000</code></td><td><code>2M</code></td><td><code>.text.boot</code>, <code>.text</code>, <code>.rodata</code></td></tr>
+                <tr><td><code>SRAM (rwx)</code></td><td><code>0x40200000</code></td><td><code>256K</code></td><td><code>.data</code>, <code>.bss</code>, <code>.stack</code> (16K)</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card">
+            <h4>Nokia DCT-4 UPP2M (<code>linker/armv4t_upp2m.ld</code>)</h4>
+            <table>
+              <thead><tr><th>Region</th><th>Origin</th><th>Length</th><th>Sections</th></tr></thead>
+              <tbody>
+                <tr><td><code>FLASH (rx)</code></td><td><code>0x01000000</code></td><td><code>2M</code></td><td><code>.vectors</code>, <code>.text.boot</code>, <code>.text</code>, <code>.rodata</code></td></tr>
+                <tr><td><code>SRAM (rwx)</code></td><td><code>0x00000000</code></td><td><code>256K</code></td><td><code>.data</code>, <code>.bss</code>, <code>.stack</code> (16K)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="drivers" class="doc-section">
+        <h2>3. HAL &amp; MMIO Peripheral Map (<code>n1100-drivers</code>)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Peripheral</th><th>MMIO Base</th><th>Driver</th><th>Hardware Capabilities</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Monochrome LCD</td><td><code>0x4800_0000</code></td><td><code>MonoLcdController</code></td><td>96×65 1-bit packed <code>MonoFramebuffer</code> (780 B), <code>FontScale</code>, green LED backlight</td></tr>
+              <tr><td>Keypad Matrix</td><td><code>0x4800_1000</code></td><td><code>KeypadMatrix</code></td><td>Silicone 12-key + <code>Navi</code>, <code>Clear</code>, <code>Up</code>, <code>Down</code>, <code>Call</code>, <code>EndPower</code></td></tr>
+              <tr><td>LED Flashlight</td><td><code>0x4800_1400</code></td><td><code>TorchDriver</code></td><td>Top-edge white LED torch GPIO (toggled via long-press <code>C</code> or Settings)</td></tr>
+              <tr><td>2 MB NOR Flash</td><td><code>0x4800_2000</code></td><td><code>NorFlashMmio</code></td><td>2 MB internal flash (512 × 4 KB sectors); no card slot</td></tr>
+              <tr><td>GSM / Mini-SIM</td><td><code>0x4800_3000</code> / <code>0x4800_4000</code></td><td><code>GsmModem</code></td><td>2G GSM 900/1800 (850/1900 1100b), Mini-SIM; no GPRS/USB/IR/BT/FM/Java</td></tr>
+              <tr><td>Mono Buzzer</td><td><code>0x4800_5000</code></td><td><code>MonoBuzzer</code></td><td>Monophonic piezo tone generator + vibration motor</td></tr>
+              <tr><td>BL-5C PMU</td><td><code>0x4800_7000</code></td><td><code>PmuDriver</code> / <code>BatteryBlc5</code></td><td>850 mAh Li-Ion (3.7V): 400 h standby / 270 min talk + 60 mA torch draw</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="kernel" class="doc-section">
+        <h2>4. RTOS Microkernel &amp; <code>S30Fs</code> (<code>n1100-kernel</code>)</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Microkernel Primitives</h3>
+            <ul>
+              <li><strong>Cooperative Scheduler (<code>task.rs</code>):</strong> 16 task slots with <code>Critical</code>, <code>Normal</code>, and <code>Background</code> priorities.</li>
+              <li><strong>Event Ring (<code>irq.rs</code>):</strong> Lock-free <code>EventQueue&lt;32&gt;</code> dispatching <code>Key</code>, <code>Tick</code>, <code>IncomingCall</code>, <code>IncomingSms</code>, and <code>AlarmFired</code>.</li>
+              <li><strong>Timer &amp; Screensaver (<code>timer.rs</code>):</strong> 1 kHz <code>SysTimer</code>, 15 s backlight off, 30 s full-display screensaver, alarm, and <code>Stopwatch</code>.</li>
+              <li><strong>Memory Budget (<code>mem.rs</code>):</strong> Enforces 2 MB flash and 256 KB SRAM limits.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3><code>S30Fs</code> 2 MB Flash Store</h3>
+            <p>
+              Persists to upper internal NOR flash at offset <code>0x100000</code> with magic
+              header <code>b"N110"</code> and CRC32 integrity verification:
+            </p>
+            <ul>
+              <li><strong>Phonebook:</strong> <code>50</code> contact entries</li>
+              <li><strong>Call Register:</strong> Ring buffers for <code>10</code> dialed, <code>10</code> received, <code>10</code> missed calls</li>
+              <li><strong>SMS Store:</strong> <code>50</code> SMS message slots (160-byte body)</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="subsystems" class="doc-section">
+        <h2>5. Series 30 UI, T9 &amp; Flashlight (<code>n1100-os</code>)</h2>
+        <ul>
+          <li><strong>Series 30 UI (<code>ui.rs</code>):</strong> 96×65 4-line monochrome layout with 10 px status bar (signal, <code>TORCH</code>/<code>SMS</code> indicator, BL-5C battery) and centered <code>Navi</code> action bar.</li>
+          <li><strong>T9 Predictive Text (<code>t9.rs</code>):</strong> Digit-sequence (<code>2–9</code>) dictionary matching with multi-tap / numeric fallback.</li>
+          <li><strong>Iconic Torch Shortcut:</strong> Long-pressing <code>Clear</code> (<code>C</code>) from any screen toggles <code>TorchDriver</code> immediately.</li>
+        </ul>
+      </section>
+
+      <section id="apps" class="doc-section">
+        <h2>6. Built-In Applications &amp; Games</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Module</th><th>Features</th></tr></thead>
+            <tbody>
+              <tr><td><code>apps/idle.rs</code></td><td>Standby screen with GSM band, dynamic-scale clock, torch hint, and full-display screensaver</td></tr>
+              <tr><td><code>apps/messaging.rs</code></td><td>50-slot SMS inbox/compose with T9 predictive text and editable templates</td></tr>
+              <tr><td><code>apps/phone.rs</code> &amp; <code>phonebook.rs</code></td><td>Dialer, 10/10/10 Call Register, and 50-entry Phonebook</td></tr>
+              <tr><td><code>apps/games.rs</code></td><td>2 native 96×65 monochrome games: <strong>Snake II</strong> and <strong>Space Impact+</strong></td></tr>
+              <tr><td><code>apps/composer.rs</code></td><td>Monophonic Ringtone Composer with Nokia Tune preview</td></tr>
+              <tr><td><code>apps/tools.rs</code></td><td>4-function Calculator, Stopwatch, Alarm Clock, and Reminders</td></tr>
+              <tr><td><code>apps/settings.rs</code></td><td>LED Flashlight toggle, Normal/Large dynamic font toggle, and 2 MB / BL-5C status</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="cicd" class="doc-section">
+        <h2>7. CI/CD &amp; Verification</h2>
+        <pre><code># Run all 18 unit tests across n1100-arch, n1100-drivers, n1100-kernel, n1100-os
+make test
+
+# Build freestanding ELF + raw binary and enforce 2 MB (2,097,152 B) flash limit
+make size
+# -> Firmware image: target/release/n1100-os.bin (30648 / 2097152 bytes)
+
+# Inspect static ELF headers (Entry: 0x40000000)
+readelf -h -l -S target/release/n1100-os</code></pre>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
