@@ -1,0 +1,12 @@
+[package]
+name = "n1100-kernel"
+version = "0.1.0"
+edition = "2021"
+description = "Freestanding RTOS microkernel, stopwatch timer, event ring, and 2MB Series 30 flash store for Nokia 1100"
+
+[lib]
+name = "n1100_kernel"
+path = "src/lib.rs"
+
+[dependencies]
+n1100-drivers = { path = "../n1100-drivers" }

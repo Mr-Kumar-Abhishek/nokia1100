@@ -1,0 +1,12 @@
+[package]
+name = "n1100-drivers"
+version = "0.1.0"
+edition = "2021"
+description = "Hardware drivers and Nokia 1100 specification constants"
+
+[lib]
+name = "n1100_drivers"
+path = "src/lib.rs"
+
+[dependencies]
+n1100-arch = { path = "../n1100-arch" }

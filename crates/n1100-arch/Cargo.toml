@@ -1,0 +1,9 @@
+[package]
+name = "n1100-arch"
+version = "0.1.0"
+edition = "2021"
+description = "Bare-metal CPU boot, exception vectors, MMIO, and nostdlib intrinsics for Nokia 1100 OS"
+
+[lib]
+name = "n1100_arch"
+path = "src/lib.rs"

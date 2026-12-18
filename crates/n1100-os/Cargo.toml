@@ -1,0 +1,19 @@
+[package]
+name = "n1100-os"
+version = "0.1.0"
+edition = "2021"
+description = "Freestanding #![no_std] #![no_main] operating system firmware for the Nokia 1100"
+
+[lib]
+name = "n1100_os"
+path = "src/lib.rs"
+
+[[bin]]
+name = "n1100-os"
+path = "src/main.rs"
+test = false
+
+[dependencies]
+n1100-arch = { path = "../n1100-arch" }
+n1100-drivers = { path = "../n1100-drivers" }
+n1100-kernel = { path = "../n1100-kernel" }
