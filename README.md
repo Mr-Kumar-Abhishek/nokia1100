@@ -1,5 +1,7 @@
 # Nokia 1100 Bare-Metal Rust OS (`nokia1100`)
 
+**Project Page:** [https://mr-kumar-abhishek.github.io/nokia1100/](https://mr-kumar-abhishek.github.io/nokia1100/)
+
 A freestanding `#![no_std]` `#![no_main]` operating system kernel and firmware image written in Rust (zero external crates) modeled on the **Nokia 1100** (DCT-4 Series 30, UPP2M ARM7TDMI).
 
 ## Target Specifications
