@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nokia 1100 Bare-Metal Rust OS — COCOMO II.2000 Engineering Report</title>
+  <style>
+    :root { --bg:#0b1220; --surface:#131d33; --surface-alt:#192744; --border:#26395e; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; }
+    * { box-sizing:border-box; }
+    html,body { max-width:100%; overflow-x:clip; margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+    .wrap { max-width:1200px; margin:0 auto; padding:clamp(0.85rem,2.5vw,1.5rem); }
+    .top { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.75rem; margin-bottom:1rem; }
+    h1 { margin:0; font-size:clamp(1.1rem,2.6vw,1.5rem); }
+    .links { display:flex; flex-wrap:wrap; gap:0.5rem; }
+    .btn { background:var(--surface-alt); color:var(--accent); border:1px solid var(--border); padding:0.45rem 0.85rem; border-radius:0.45rem; text-decoration:none; font-size:0.86rem; }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:0.6rem; padding:clamp(0.9rem,2.2vw,1.2rem); margin-bottom:1rem; }
+    .muted { color:var(--muted); font-size:0.9rem; }
+    .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr)); gap:0.75rem; margin:1rem 0; }
+    .kpi { background:var(--surface-alt); border:1px solid var(--border); border-radius:0.5rem; padding:0.75rem 0.9rem; }
+    .kpi span { display:block; font-size:0.78rem; color:var(--muted); }
+    .kpi strong { font-size:1.15rem; color:var(--accent); }
+    .table-wrap { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+    table { width:100%; border-collapse:collapse; font-size:0.86rem; }
+    th,td { text-align:left; padding:0.55rem 0.7rem; border-bottom:1px solid var(--border); white-space:nowrap; }
+    th { background:var(--surface-alt); color:var(--accent); }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="top">
+      <div>
+        <h1>Nokia 1100 Bare-Metal Rust OS — COCOMO II.2000 Report</h1>
+        <p class="muted">Post-Architecture Model (<code>A=2.94, B=0.91, C=3.67, D=0.28, E=1.0256, F=0.3031, 152 hrs/PM, 85 INR = 1 USD</code>)</p>
+      </div>
+      <div class="links">
+        <a class="btn" href="./">Live Site</a>
+        <a class="btn" href="https://github.com/Mr-Kumar-Abhishek/nokia1100">GitHub Repo</a>
+      </div>
+    </div>
+    <section class="card">
+      <div class="kpi-grid">
+        <div class="kpi"><span>Measured SLOC</span><strong>3,115 SLOC</strong></div>
+        <div class="kpi"><span>Size (KSLOC)</span><strong>3.1150 KSLOC</strong></div>
+        <div class="kpi"><span>Nominal Effort</span><strong>9.43 PM</strong></div>
+        <div class="kpi"><span>Systems Effort</span><strong>13.47 PM</strong></div>
+        <div class="kpi"><span>AI-Tools Effort</span><strong>2.44 PM</strong></div>
+      </div>
+      <h2>Effort, Schedule &amp; Compensation Matrix (+20% R&amp;D Overhead)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Profile</th><th>EAF</th><th>Effort (PM)</th><th>Hours</th><th>Schedule (Mo)</th><th>$5,000/PM</th><th>$8,500/PM</th><th>$12,000/PM</th><th>INR ($8.5k)</th></tr></thead>
+          <tbody><tr><td>Nominal Human-Only</td><td>1.0000</td><td>9.4284</td><td>1,433</td><td>7.24</td><td>$56,570.39</td><td>$96,169.66</td><td>$135,768.93</td><td>&#8377;8,174,421</td></tr><tr><td>Systems / High-Complexity</td><td>1.4286</td><td>13.4694</td><td>2,047</td><td>8.07</td><td>$80,816.46</td><td>$137,387.98</td><td>$193,959.50</td><td>&#8377;11,677,978</td></tr><tr><td>AI-Tools Calibrated</td><td>0.2586</td><td>2.4382</td><td>371</td><td>4.81</td><td>$14,629.10</td><td>$24,869.47</td><td>$35,109.85</td><td>&#8377;2,113,905</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Measured Source Code Breakdown</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>File</th><th>Measured SLOC</th></tr></thead>
+          <tbody><tr><td>crates/n1100-os/src/lib.rs</td><td>328</td></tr><tr><td>crates/n1100-kernel/src/s30fs.rs</td><td>288</td></tr><tr><td>crates/n1100-drivers/src/mono_lcd.rs</td><td>241</td></tr><tr><td>crates/n1100-os/src/apps/games.rs</td><td>179</td></tr><tr><td>crates/n1100-kernel/src/timer.rs</td><td>138</td></tr><tr><td>crates/n1100-drivers/src/flash.rs</td><td>137</td></tr><tr><td>crates/n1100-drivers/src/keypad.rs</td><td>115</td></tr><tr><td>crates/n1100-kernel/src/task.rs</td><td>102</td></tr><tr><td>crates/n1100-os/src/t9.rs</td><td>93</td></tr><tr><td>crates/n1100-os/src/apps/tools.rs</td><td>87</td></tr><tr><td>crates/n1100-drivers/src/gsm.rs</td><td>85</td></tr><tr><td>crates/n1100-drivers/src/pmu.rs</td><td>80</td></tr><tr><td>crates/n1100-os/src/apps/phone.rs</td><td>70</td></tr><tr><td>crates/n1100-drivers/src/buzzer.rs</td><td>70</td></tr><tr><td>crates/n1100-arch/src/armv4t.rs</td><td>70</td></tr><tr><td>crates/n1100-arch/src/aarch64.rs</td><td>69</td></tr><tr><td>crates/n1100-arch/src/mmio.rs</td><td>69</td></tr><tr><td>.github/workflows/ci.yml</td><td>63</td></tr><tr><td>crates/n1100-kernel/src/irq.rs</td><td>61</td></tr><tr><td>crates/n1100-os/src/apps/messaging.rs</td><td>60</td></tr><tr><td>linker/aarch64.ld</td><td>57</td></tr><tr><td>linker/armv4t_upp2m.ld</td><td>56</td></tr><tr><td>crates/n1100-os/src/main.rs</td><td>56</td></tr><tr><td>crates/n1100-os/src/apps/phonebook.rs</td><td>52</td></tr><tr><td>crates/n1100-arch/src/intrinsics.rs</td><td>48</td></tr><tr><td>crates/n1100-drivers/src/lib.rs</td><td>47</td></tr><tr><td>.github/workflows/release.yml</td><td>45</td></tr><tr><td>crates/n1100-os/src/ui.rs</td><td>43</td></tr><tr><td>crates/n1100-drivers/src/torch.rs</td><td>35</td></tr><tr><td>crates/n1100-kernel/src/mem.rs</td><td>32</td></tr><tr><td><em>Remaining 13 source file(s)</em></td><td>239</td></tr><tr><td><strong>Total Measured SLOC (43 files)</strong></td><td><strong>3,115 (3.1150 KSLOC)</strong></td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
